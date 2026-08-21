@@ -1,0 +1,81 @@
+# AutoAce backend — System D (API only). Pair with any separate frontend.
+#
+# Usage:
+#   cp .env.example .env   # set CORS to your frontend origin(s); never commit .env
+#   docker compose up --build -d
+#
+# API:  http://localhost:${AUTOACE_API_PORT:-8000}
+# Health: GET /health   Ready (System D): GET /ready
+
+name: ac-ass-backend
+
+services:
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    image: ac-ass-backend:system-d
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      AUTOACE_APP_ENV: ${AUTOACE_APP_ENV:-development}
+      AUTOACE_LOG_JSON: "true"
+      AUTOACE_HOST: 0.0.0.0
+      AUTOACE_PORT: "8000"
+      AUTOACE_ARTIFACTS_DIR: /app/artifacts
+      AUTOACE_DATABASE_URL: sqlite:////app/artifacts/app.db
+      AUTOACE_CORS_ORIGINS: ${AUTOACE_CORS_ORIGINS:-http://localhost:5173,http://localhost:3000}
+      AUTOACE_AUTH_USERNAME: ${AUTOACE_AUTH_USERNAME:-evaluator}
+      AUTOACE_AUTH_PASSWORD_HASH: ${AUTOACE_AUTH_PASSWORD_HASH:-}
+      AUTOACE_AUTH_PASSWORD: ${AUTOACE_AUTH_PASSWORD:-changeme}
+      AUTOACE_SESSION_SECRET: ${AUTOACE_SESSION_SECRET:-autoace-dev-session-secret-change-me}
+      AUTOACE_SESSION_MAX_AGE_SECONDS: ${AUTOACE_SESSION_MAX_AGE_SECONDS:-43200}
+      AUTOACE_COOKIE_SECURE: ${AUTOACE_COOKIE_SECURE:-false}
+      AUTOACE_MAX_UPLOAD_MB: ${AUTOACE_MAX_UPLOAD_MB:-512}
+      AUTOACE_BATCH_WORKER_CONCURRENCY: ${AUTOACE_BATCH_WORKER_CONCURRENCY:-1}
+      AUTOACE_AUDIO_RETENTION_HOURS: ${AUTOACE_AUDIO_RETENTION_HOURS:-72}
+      AUTOACE_DELETE_UPLOAD_ZIP_AFTER_EXTRACT: ${AUTOACE_DELETE_UPLOAD_ZIP_AFTER_EXTRACT:-true}
+      AUTOACE_CLEANUP_AUDIO_AFTER_BATCH: ${AUTOACE_CLEANUP_AUDIO_AFTER_BATCH:-false}
+      AUTOACE_PURGE_EXPIRED_BATCHES_ON_STARTUP: ${AUTOACE_PURGE_EXPIRED_BATCHES_ON_STARTUP:-true}
+      AUTOACE_LOG_SENSITIVE_DEBUG: ${AUTOACE_LOG_SENSITIVE_DEBUG:-false}
+      # System D
+      AUTOACE_LINGUISTIC_ENABLED: ${AUTOACE_LINGUISTIC_ENABLED:-true}
+      AUTOACE_ACOUSTIC_SER_ENABLED: ${AUTOACE_ACOUSTIC_SER_ENABLED:-true}
+      AUTOACE_STRICT_MODELS: ${AUTOACE_STRICT_MODELS:-true}
+      AUTOACE_TRANSCRIPTION_ENGINE: ${AUTOACE_TRANSCRIPTION_ENGINE:-faster_whisper}
+      AUTOACE_TRANSCRIPTION_MODEL_SIZE: ${AUTOACE_TRANSCRIPTION_MODEL_SIZE:-base}
+      AUTOACE_TRANSCRIPTION_COMPUTE_TYPE: ${AUTOACE_TRANSCRIPTION_COMPUTE_TYPE:-int8}
+      AUTOACE_TEXT_EMOTION_ENGINE: ${AUTOACE_TEXT_EMOTION_ENGINE:-transformers}
+      AUTOACE_ACOUSTIC_SER_ENGINE: ${AUTOACE_ACOUSTIC_SER_ENGINE:-transformers}
+      AUTOACE_FUSION_WEIGHT_LINGUISTIC: ${AUTOACE_FUSION_WEIGHT_LINGUISTIC:-0.25}
+      AUTOACE_FUSION_WEIGHT_ACOUSTIC_SER: ${AUTOACE_FUSION_WEIGHT_ACOUSTIC_SER:-0.55}
+      AUTOACE_FUSION_WEIGHT_PROSODY: ${AUTOACE_FUSION_WEIGHT_PROSODY:-0.20}
+      AUTOACE_MODEL_CACHE: /models
+      AUTOACE_PRELOAD_MODELS_ON_START: ${AUTOACE_PRELOAD_MODELS_ON_START:-1}
+      HF_HOME: /models
+      TRANSFORMERS_CACHE: /models/transformers
+      HUGGINGFACE_HUB_CACHE: /models/hub
+      XDG_CACHE_HOME: /models/xdg
+      TORCH_HOME: /models/torch
+      KMP_DUPLICATE_LIB_OK: "TRUE"
+      OMP_NUM_THREADS: ${OMP_NUM_THREADS:-1}
+      TOKENIZERS_PARALLELISM: "false"
+      AUTOACE_FORWARDED_ALLOW_IPS: ${AUTOACE_FORWARDED_ALLOW_IPS:-*}
+    volumes:
+      - autoace_artifacts:/app/artifacts
+      - autoace_models:/models
+    ports:
+      - "${AUTOACE_API_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://127.0.0.1:8000/health"]
+      interval: 20s
+      timeout: 10s
+      start_period: 600s
+      retries: 8
+
+volumes:
+  autoace_artifacts:
+    name: ac_ass_backend_artifacts
+  autoace_models:
+    name: ac_ass_backend_models

@@ -1,0 +1,22 @@
+# Pinned ML stack for System D production images (Linux CPU).
+# Installed by backend/Dockerfile — do not rely on host .venv / .venv312.
+#
+# Pins match the validated local .venv312 stack (Python 3.12):
+#   torch 2.2.2, transformers 4.44.2, numpy 1.26.4, scipy 1.14.1, faster-whisper 1.2.1
+#
+# Torch is installed separately from the PyTorch CPU wheel index in the Dockerfile.
+
+faster-whisper==1.2.1
+transformers==4.44.2
+numpy==1.26.4
+scipy==1.14.1
+huggingface-hub>=0.23.0,<0.25
+tokenizers>=0.19.0,<0.20
+safetensors>=0.4.0
+filelock>=3.13.0
+regex>=2023.0.0
+tqdm>=4.66.0
+PyYAML>=6.0
+packaging>=23.0
+# Audio I/O (also listed in pyproject core deps; pinned here for the image)
+soundfile==0.12.1

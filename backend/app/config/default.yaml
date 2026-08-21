@@ -1,0 +1,125 @@
+# Default audio / feature / baseline thresholds.
+# Environment variables (AUTOACE_*) override the matching Settings fields.
+#
+# Production model selection (final labeled comparison):
+#   System D — full hybrid ensemble (linguistic + acoustic SER + prosody).
+# See docs/model_selection.md.
+
+production_selection:
+  selected_system: D
+  experiment_id: hybrid_ensemble
+  title: "Full hybrid ensemble"
+  linguistic_enabled: true
+  acoustic_ser_enabled: true
+  inference_provider: baseline_v1
+  provisional: true
+  basis: labeled_calibration_plus_hybrid_evidence_under_cost
+  measurement_label: "MEASURED ON THREE PROVIDED CALLS"
+  not_hidden_set_performance: true
+  notes: >
+    Selected after strict A/B/C/D comparison with real providers (no silent
+    fallback). D matched B on tone and improved intensity while remaining under
+    $0.003/audio-minute. MEASURED ON THREE PROVIDED CALLS only — not expected
+    hidden-test performance. Do not retune thresholds to memorize those calls.
+
+analysis:
+  sample_rate: 16000
+
+segmentation:
+  enabled: true
+  max_duration_seconds: 30.0
+  hop_seconds: 15.0
+  min_duration_seconds: 1.0
+  boundary_guard_seconds: 0.25
+
+features:
+  frame_length: 1024
+  hop_length: 512
+  silence_rms_threshold: 0.01
+  snr_noise_percentile: 20.0
+  rolloff_percentile: 0.85
+
+linguistic:
+  # On in production (System D).
+  enabled: true
+  transcription:
+    engine: faster_whisper
+    model_size: base
+    device: auto
+    compute_type: int8
+  text_emotion:
+    engine: transformers
+    model: j-hartmann/emotion-english-distilroberta-base
+    device: auto
+    mapping_preset: default
+
+acoustic_ser:
+  # On in production (System D).
+  enabled: true
+  engine: transformers
+  model: superb/wav2vec2-base-superb-er
+  device: auto
+  mapping_preset: superb_er
+  max_segment_seconds: 30.0
+  duration_power: 0.7
+  escalation_boost: 2.5
+  escalation_threshold: 0.35
+  max_segment_weight_fraction: 0.45
+
+baseline_v1:
+  noise:
+    snr_present_db: 18.0
+    flatness_present: 0.28
+    severity_high_snr_db: 6.0
+    severity_medium_snr_db: 12.0
+    type_default: "unspecified background noise"
+  quality:
+    clipping_slight: 0.01
+    clipping_severe: 0.05
+    low_rms: 0.008
+    bandwidth_ratio_muffled: 0.28
+    discontinuity_slight: 0.02
+    discontinuity_severe: 0.08
+  silence:
+    long_silence_seconds: 2.5
+  overlap:
+    score_threshold: 0.55
+    min_active_ratio: 0.20
+  emotion:
+    # Relative prosody only — absolute loudness is never a tone driver.
+    intensity_medium_score: 0.45
+    intensity_high_score: 0.7
+    tone_non_neutral_score: 0.55
+    energy_cv_cue: 0.85
+    pitch_cv_cue: 0.55
+    zcr_cv_cue: 0.7
+    speaking_rate_cue: 3.5
+
+non_emotion:
+  # Independently evaluated from emotional tone.
+  event_enabled: true
+  # Default: heuristic. Audit may promote hybrid after A/B/C comparison.
+  event_engine: heuristic
+  event_model: MIT/ast-finetuned-audioset-10-10-0.4593
+  noise_type_min_confidence: 0.45
+  noise_unspecified_label: "unspecified background noise"
+  silence:
+    absolute_seconds: 2.5
+    relative_fraction: 0.25
+    min_call_seconds: 4.0
+    conversational_pause_seconds: 1.2
+  overlap:
+    min_duration_seconds: 0.15
+
+fusion:
+  # Predeclared ser_priority hybrid weights (normalized at runtime).
+  # NOT tuned to individual labeled-call outcomes / filenames.
+  weights:
+    linguistic: 0.25
+    acoustic_ser: 0.55
+    prosody: 0.20
+  temperature: 1.0
+  distressed_min_mass: 0.36
+  satisfied_min_mass: 0.26
+  disagreement_penalty: 0.30
+  agreement_bonus: 0.12
